@@ -1,38 +1,53 @@
-# Library borrowing — full-stack project
+# Local Library — catalog browsing and borrowing history
 
-Browse the catalogue, borrow books, return them, and preserve private borrowing history.
+An educational library interface extended with an account-backed borrowing service. Readers can borrow sample catalog books, return them and retain their own history.
 
-**Frontend:** HTML, CSS, and JavaScript. **Backend:** Node.js 24, HTTP API, SQLite, and account sessions.
+**Demo status:** Local full-stack app; no cloud deployment required.
 
-The backend checks catalogue IDs, rejects duplicate active loans, and permits reborrowing after return. The workspace handles the catalogue’s string IDs. Original course fixtures and exercises remain educational material.
+![Main application interface](docs/screenshots/main.png)
+
+![Saved result of the workflow](docs/screenshots/saved.png)
+
+[Watch the short local demo](docs/demos/walkthrough.mp4) · [Repeat the demo](docs/DEMO.md)
+
+## Main workflow
+
+Find a book → borrow it → return it → refresh and inspect borrowing history.
+
+## Architecture and decisions
+
+HTML/CSS/JavaScript library pages → Node.js 24 HTTP API → SQLite accounts and loans. The catalog comes from the retained sample book fixtures.
+
+- The backend validates book IDs against the sample catalog.
+- An account cannot create two active loans for the same book. A returned book can be borrowed again.
+- The original statistics pages summarize educational fixtures; the new loans page stores real account-specific borrowing records.
+
+Accounts use salted scrypt password hashes and expiring HttpOnly sessions. The shared account/API foundation is reused across these portfolio applications; the domain behavior above is specific to this project.
 
 ## Run locally
 
-```bash
+Use Node.js 24. From this repository in PowerShell:
+
+```powershell
 npm run start:api
 ```
 
-Open <http://localhost:4000>, choose **Sign in · Account**, and create your local owner account. **My workspace** opens the stored workflows. The first account manages owner-only resources; later accounts receive member access and private account data.
-
-## Implementation
-
-- Salted scrypt password hashes, rotated HttpOnly sessions, seven-day expiry, and owner/member roles.
-- SQLite-backed `loans` workflows with access checks and server-side validation.
-- Connected account screens for saved records, search, paging, and activity; resource permissions control available actions.
-- Transactional writes, retry keys, version-aware edits to mutable records, bounded requests, and protected server files.
-
-[Routes, storage design, and access rules](docs/backend.md) · [Workspace preview](docs/workspace-preview.jpg)
-
-![Account workspace](docs/workspace-preview.jpg)
+Open http://localhost:4000. Choose **Sign in · Account**, then **Create an account**. Use a password of 12–128 characters. The first account receives owner access; later accounts receive member access. Saved local data lives in the ignored `.data/` directory.
 
 ## Verification
 
-`npm run test:api` passes **4 backend tests**, covering account security, session expiry/persistence, access control, validation, and the repository workflow. The 21 retained course tests also passed.
+```powershell
+npm run test:api
+```
 
-The account/resource flow passes browser checks at 375px and 1280px without page JavaScript errors or horizontal overflow in those flows. [GitHub Actions](.github/workflows/fullstack.yml) runs backend checks on pushes and pull requests.
+The backend suite exercises account security and the application’s domain workflow. See [GitHub Actions](.github/workflows/fullstack.yml) and [backend reference](docs/backend.md). Capture details and their limits are recorded in [the demo guide](docs/DEMO.md).
 
-## Project context
+## Limits
 
-[Mustafa Sarwari](https://github.com/mustafa-sarwari) — junior full-stack developer building deeper frontend integration, server validation, authentication, database, and testing skills. The HTTP/account workspace foundation is reused across these portfolio projects; each project’s domain behavior is described above. Original community content, educational fixtures, and licenses remain attributed.
+The catalog is sample coursework data. This is not a library circulation system with physical inventory, fines or due-date notifications. The old npm start command serves static coursework pages only.
 
-A Node runtime is required for accounts, persistence, provider proxies, and webhooks. Static previews show frontend assets. Demonstration orders do not process payments; stored requests are not emailed. Live provider/store credentials have not been exercised by the fixture tests.
+## Coursework and attribution
+
+The original library pages, sample fixtures and educational exercises are retained. My additions provide the Node/SQLite account and borrowing workflows; the coursework material is not represented as entirely original. Existing source credits remain in place.
+
+Built and maintained by [Mustafa Sarwari](https://github.com/mustafa-sarwari). Existing source credits and licenses are preserved.
