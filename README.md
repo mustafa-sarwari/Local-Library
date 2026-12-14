@@ -2,7 +2,7 @@
 
 An educational library interface extended with an account-backed borrowing service. Readers can borrow sample catalog books, return them and retain their own history.
 
-**Demo status:** Local full-stack app; no cloud deployment required.
+**Live demo:** [local-library-s7fs.onrender.com](https://local-library-s7fs.onrender.com) — free-tier hosting, so the first load after inactivity can take up to a minute, and demo data resets when the instance restarts. Create your own account to borrow books.
 
 ![Main application interface](docs/screenshots/main.png)
 
@@ -20,6 +20,7 @@ HTML/CSS/JavaScript library pages → Node.js 24 HTTP API → SQLite accounts an
 
 - The backend validates book IDs against the sample catalog.
 - An account cannot create two active loans for the same book. A returned book can be borrowed again.
+- Loans carry a 14-day due date with borrowed/returned timestamps; `GET /api/reading-summary` reports active, overdue and due-soon loans plus favorite genres for the signed-in reader.
 - The original statistics pages summarize educational fixtures; the new loans page stores real account-specific borrowing records.
 
 Accounts use salted scrypt password hashes and expiring HttpOnly sessions. The shared account/API foundation is reused across these portfolio applications; the domain behavior above is specific to this project.
