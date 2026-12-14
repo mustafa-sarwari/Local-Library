@@ -2,6 +2,13 @@ const path = require("node:path");
 const fs = require("node:fs");
 const vm = require("node:vm");
 const { createApp, HttpError } = require("./http.cjs");
+const { summarizeLoans } = require("./summary.cjs");
+const LOAN_DAYS = 14;
+const isoDate = (date) => date.toISOString().slice(0, 10);
+const isIsoDate = (value) =>
+  typeof value === "string" &&
+  /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+  isoDate(new Date(value + "T00:00:00Z")) === value;
 // Read the course fixture as data without modifying the browser globals.
 const catalog = vm
   .runInNewContext(
@@ -41,15 +48,42 @@ function buildServer({
               409,
               "You already have an active loan for this book.",
             );
+          const today = isoDate(new Date());
+          const due = new Date();
+          due.setUTCDate(due.getUTCDate() + LOAN_DAYS);
+          const returned = body.returned === true;
           return {
             bookId: book.id,
             title: book.title,
-            returned: body.returned === true,
+            genre: book.genre,
+            returned,
+            borrowedAt: isIsoDate(body.borrowedAt) ? body.borrowedAt : today,
+            dueDate: isIsoDate(body.dueDate) ? body.dueDate : isoDate(due),
+            returnedAt: returned
+              ? isIsoDate(body.returnedAt)
+                ? body.returnedAt
+                : today
+              : null,
           };
         },
       },
     },
-    extraRoute: async (req, res, url, { send }) => {
+    extraRoute: async (req, res, url, context) => {
+      const { send } = context;
+      if (url.pathname === "/api/reading-summary") {
+        if (req.method !== "GET")
+          throw new HttpError(405, "Method not allowed.");
+        const user = context.requireUser();
+        send(
+          res,
+          200,
+          summarizeLoans(
+            context.rowsFor("loans", user.id),
+            isoDate(new Date()),
+          ),
+        );
+        return true;
+      }
       if (url.pathname !== "/api/catalog") return false;
       if (req.method !== "GET") throw new HttpError(405, "Method not allowed.");
       const query = (url.searchParams.get("q") || "").toLowerCase();
@@ -64,8 +98,12 @@ function buildServer({
     },
   });
 }
-if (require.main === module)
-  buildServer().listen(Number(process.env.PORT || 4000), "127.0.0.1", () =>
-    console.log("Local Library: http://localhost:4000"),
+if (require.main === module) {
+  const port = Number(process.env.PORT || 4000);
+  // Loopback by default for local use; hosts such as Render set HOST=0.0.0.0.
+  const host = process.env.HOST || "127.0.0.1";
+  buildServer().listen(port, host, () =>
+    console.log(`Local Library listening on ${host}:${port}`),
   );
+}
 module.exports = { buildServer, catalog };
